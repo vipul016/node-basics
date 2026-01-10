@@ -1,18 +1,23 @@
 const { uploadToCloudinary } = require('../helpers/cloudinary-helper');
 const Image = require('../models/image')
-const fs = require('fs');
 
 const uploadImage = async(req,res) =>{
     try{
-        console.log(req.file);
         if(!req.file){
             return res.status(400).json({
                 success: false,
                 message : "File is Required! Please upload an image"
             })
         }
-        console.log(req.file);
-        const {url,publicId} = await uploadToCloudinary(req.file.path)
+        const uploadResult = await uploadToCloudinary(req.file.path)
+        if (!uploadResult) {
+            return res.status(500).json({
+                success: false,
+                message: "Cloudinary upload failed. Check server logs."
+            });
+        }
+
+        const { url, public_id } = uploadResult;
 
         const newImage = new Image({
             url,
@@ -22,7 +27,6 @@ const uploadImage = async(req,res) =>{
 
         await newImage.save();
 
-        fs.unlinkSync(req.file.path);
 
         res.status(201).json({
             success: true,
@@ -30,6 +34,7 @@ const uploadImage = async(req,res) =>{
         })
 
     }catch(e){
+       
         console.error(e);
         res.status(500).json({
             success: false,

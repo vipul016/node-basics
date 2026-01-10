@@ -54,14 +54,14 @@ const loginUser = async (req,res) =>{
 
         const checkUserExists = await User.findOne({username});
         if(!checkUserExists){
-            res.status(400).json({
+            return res.status(400).json({
                 success: false,
                 message : "Invaild Username"
             });
         }
         const passMatch = await bcrypt.compare(password,checkUserExists.password);
         if(!passMatch){
-            res.status(400).json({
+            return res.status(400).json({
                 success: false,
                 message : "Invaild Credentials"
             });
@@ -74,7 +74,7 @@ const loginUser = async (req,res) =>{
         },process.env.JWT_SECRET_KEY,{
             expiresIn: '15m'
         });
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             message : "Logged in Successful",
             accessToken
@@ -82,11 +82,60 @@ const loginUser = async (req,res) =>{
 
     }catch(e){
         console.log(e);
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message : "Some Error Occurred"
         })
     }
 }
 
-module.exports = {registerUser,loginUser}
+const changePassword = async(req,res) =>{
+    try{
+        const userId = req.userInfo.userId;
+
+        // extract old and new password 
+        const {oldPassword,newPassword} = req.body;
+        // find the current logged in user
+
+        const user = await User.findById(userId);
+
+        if(!user){
+            return res.status(400).json({
+                success: false,
+                message : 'User not found!'
+            })
+        }
+
+        // check if old password is correct 
+        const isPasswordMatched  = await bcrypt.compare(oldPassword,user.password)
+        if(!isPasswordMatched){
+            return res.status(400).json({
+                success: false,
+                message : 'Old Password is incorrect!'
+            })
+        }
+        // hash the new password here
+        const salt = await bcrypt.genSalt(10);
+        const newHashedPass = await bcrypt.hash(newPassword,salt);
+
+        // update user password
+
+        user.password = newHashedPass;
+
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message : "password changed successfully"
+        })
+
+    }catch(e){
+        console.log(e);
+        return res.status(500).json({
+            success: false,
+            message : "Some Error Occurred"
+        })
+    }
+}
+
+module.exports = {registerUser,loginUser,changePassword}

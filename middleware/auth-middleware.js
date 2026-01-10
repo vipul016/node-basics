@@ -24,7 +24,7 @@ const authMiddleware = (req,res,next) =>{
             message: "Access Denied! No token provided"
         })
     }
-    next();
+
 
 }
 module.exports = authMiddleware;
